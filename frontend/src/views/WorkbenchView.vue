@@ -42,6 +42,12 @@
         <tr>
           <th v-for="column in meta.fields" :key="column">{{ column }}</th>
           <th>当前状态</th>
+          <template v-if="meta.key === 'circuit'">
+            <th>熔断状态</th>
+            <th>连续失败</th>
+            <th>探测窗口</th>
+            <th>在途探测许可</th>
+          </template>
           <th>可执行动作</th>
         </tr>
       </thead>
@@ -49,6 +55,16 @@
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
           <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
           <td>{{ row.status }}</td>
+          <template v-if="meta.key === 'circuit'">
+            <td>
+              <span class="circuit-badge" :data-state="String(row.circuit_state ?? '闭合')">
+                {{ row.circuit_state ?? '闭合' }}
+              </span>
+            </td>
+            <td>{{ row.failure_count ?? 0 }}</td>
+            <td>第 {{ row.window_seq ?? 0 }} 轮</td>
+            <td>{{ activePermitId(row) }}</td>
+          </template>
           <td class="row-actions">
             <button
               v-for="action in meta.actions"
@@ -63,7 +79,7 @@
           </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="meta.fields.length + 2" class="empty-state">
+          <td :colspan="tableColumnCount" class="empty-state">
             暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
           </td>
         </tr>
@@ -103,7 +119,7 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
-import type { EntryRow } from '@/data/types'
+import type { EntryRow, ProbePermit } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -129,6 +145,14 @@ const statusSummary = computed(() =>
     count: rows.value.filter((row) => String(row.status) === status).length,
   })),
 )
+const tableColumnCount = computed(() =>
+  meta.fields.length + 2 + (meta.key === 'circuit' ? 4 : 0),
+)
+
+function activePermitId(row: EntryRow): string {
+  const permit = row.active_permit as ProbePermit | null
+  return permit && typeof permit === 'object' ? permit.permit_id : '—'
+}
 
 function resetFilters() {
   filters.value = {}
@@ -168,7 +192,13 @@ async function submitCreate() {
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    let remark: string | undefined
+    if (action === '领取探测许可') {
+      remark = window.prompt('请输入领取探测许可的调用方标识') ?? undefined
+    } else if (action === '端点确认' && String(row.status) !== '已确认') {
+      remark = window.prompt('如端点处于半开窗口，请输入半开探测许可编号；否则留空') ?? undefined
+    }
+    const result = await applyAction(meta.key, Number(row.id), action, remark)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {

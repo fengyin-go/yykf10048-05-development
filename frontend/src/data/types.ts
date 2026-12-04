@@ -5,7 +5,15 @@ export type EntryRow = {
   status: string
   pending: boolean
   abnormal: boolean
-  [field: string]: string | number | boolean
+  [field: string]: string | number | boolean | Record<string, string | number | boolean | null> | null
+}
+
+export type ProbePermit = {
+  permit_id: string
+  window_seq: number
+  caller: string
+  claimed_at: number
+  verified: boolean
 }
 
 export type ModuleMeta = {

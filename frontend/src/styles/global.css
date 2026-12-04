@@ -251,3 +251,23 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 熔断运行时状态徽标：闭合/隔离/半开三态一眼可辨。 */
+.circuit-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #6b7280;
+}
+.circuit-badge[data-state="闭合"] {
+  background: #15803d;
+}
+.circuit-badge[data-state="隔离"] {
+  background: #b91c1c;
+}
+.circuit-badge[data-state="半开"] {
+  background: #b45309;
+}

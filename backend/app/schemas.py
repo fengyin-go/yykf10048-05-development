@@ -29,3 +29,31 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class FailurePayload(BaseModel):
+    caller: str | None = None
+    now: float | None = None
+
+
+class PermitPayload(BaseModel):
+    caller: str | None = None
+    now: float | None = None
+
+
+class ProbeResultPayload(BaseModel):
+    permit_id: str
+    result: str = Field(description="探测结论：成功 或 失败")
+    caller: str | None = None
+    now: float | None = None
+
+
+class PermitVerifyPayload(BaseModel):
+    endpoint: str
+    permit_id: str
+    now: float | None = None
+
+
+class LeaseCheckPayload(BaseModel):
+    endpoint: str
+    now: float | None = None
